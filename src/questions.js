@@ -2,12 +2,13 @@
    VRAGENBANK  (aanpasbaar door de docent)
    c = categorie: P persoon, G gebeurtenis, B begrip, J jaartal, K kenmerkend aspect
    q = vraag,  a = goede antwoorden (eerste = getoond antwoord), varianten mogen
+   ____ in de vraag wordt in het spel opvallend gemarkeerd (invulvraag)
    m:'c' = ruim nakijken: goed als één van de antwoorden in de zin voorkomt
    Jaartallen worden exact gecontroleerd; overige antwoorden met spelfoutmarge.
    Bron: CvTE, Syllabus centraal examen geschiedenis vwo 2027 (versie 2, juli 2025),
    historische context 'China, 1842-2001'.
    ========================================================================== */
-const QUESTIONS = [
+const DEFAULT_QUESTIONS = [
 // ---- Personen ----
 {c:'P',q:'Welke keizerin-weduwe steunde in 1900 de Bokseropstand?',a:['Cixi','Tzu Hsi','Tzu-hsi','Tsu Hsi','Cixi Taihou']},
 {c:'P',q:'Wie stichtte in 1912 de Republiek China?',a:['Sun Yat-sen','Sun Yatsen','Sun Zhongshan','Sun']},
@@ -112,20 +113,28 @@ const QUESTIONS = [
 {c:'J',q:'In welk jaar werd Hongkong overgedragen aan China?',a:['1997']},
 {c:'J',q:'In welk jaar werd Macao overgedragen aan China?',a:['1999']},
 {c:'J',q:'In welk jaar trad China toe tot de WTO?',a:['2001']},
-// ---- Kenmerkende aspecten ----
-{c:'K',q:'Vul aan (KA bij de Opiumoorlogen): “De moderne vorm van ... die verband hield met de industrialisatie”',a:['imperialisme']},
-{c:'K',q:'Vul aan (KA bij de Bokseropstand): “Vormen van ... tegen het West-Europese imperialisme”',a:['verzet']},
-{c:'K',q:'Vul aan (KA bij de 4 Meibeweging): “De opkomst van ...bewegingen”',a:['emancipatie','emancipatiebewegingen']},
-{c:'K',q:'Vul aan (KA bij de cultus rond Mao): “De rol van moderne ...- en communicatiemiddelen”',a:['propaganda']},
-{c:'K',q:'Vul aan (KA bij de Culturele Revolutie): “Het in praktijk brengen van de ... ideologieën communisme en fascisme”',a:['totalitaire','totalitair']},
-{c:'K',q:'Vul aan (KA bij de overdracht van Hongkong): “De ... die een eind maakte aan de westerse hegemonie”',a:['dekolonisatie']},
-{c:'K',q:'Vul aan (KA bij de vijfjarenplannen): “De ... revolutie die de basis legde voor een industriële samenleving”',a:['industriële','industriele','industrieel']},
-{c:'K',q:'Vul aan (KA bij de breuk met de Sovjet-Unie): “De verdeling van de wereld in twee ideologische ...”',a:['blokken','blok']},
-{c:'K',q:'Vul aan (KA bij Sun Yat-sen): “De opkomst van politiek-maatschappelijke ...: liberalisme, nationalisme, socialisme”',a:['stromingen','stroming']},
-{c:'K',q:'Welke stroming uit de KA’s past het best bij Sun Yat-sen en de 4 Meibeweging?',a:['nationalisme','nationalistisch']},
-{c:'K',q:'Welk kernwoord uit de KA’s past bij de Japanse bezetting van Mantsjoerije?',a:['imperialisme']},
-{c:'K',q:'Welk KA-kernbegrip past bij de toenadering tussen China en de VS in 1972?',a:['Koude Oorlog','blokken','ideologische blokken'],m:'c'},
-{c:'K',q:'In welk tijdvak (naam) vallen de Opiumoorlogen?',a:['stoommachines','burgers en stoommachines','tijd van burgers en stoommachines'],m:'c'},
-{c:'K',q:'In welk tijdvak (naam) valt de Japanse bezetting van Mantsjoerije?',a:['wereldoorlogen','tijd van wereldoorlogen'],m:'c'},
-{c:'K',q:'In welk tijdvak (naam) valt de Culturele Revolutie?',a:['televisie','computer','televisie en computer','tijd van televisie en computer'],m:'c'}
+// ---- Kenmerkende aspecten: vul het weggelaten zelfstandig naamwoord in ( ____ ) ----
+{c:'K',q:'Vul aan (bij de vijfjarenplannen): “De industriële ____ die in de westerse wereld de basis legde voor een industriële samenleving”',a:['revolutie']},
+{c:'K',q:'Vul aan (bij de vijfjarenplannen): “De industriële revolutie die in de westerse wereld de basis legde voor een industriële ____”',a:['samenleving','maatschappij']},
+{c:'K',q:'Vul aan (bij de Opiumoorlogen): “De moderne vorm van ____ die verband hield met de industrialisatie”',a:['imperialisme']},
+{c:'K',q:'Vul aan (bij de ongelijke verdragen): “De moderne vorm van imperialisme die verband hield met de ____”',a:['industrialisatie','industrialisering']},
+{c:'K',q:'Vul aan (bij de 4 Meibeweging): “De opkomst van ____bewegingen”',a:['emancipatie','emancipatiebewegingen']},
+{c:'K',q:'Vul aan (bij Sun Yat-sen): “De opkomst van politiek-maatschappelijke stromingen: liberalisme, ____, socialisme, confessionalisme en feminisme”',a:['nationalisme']},
+{c:'K',q:'Vul aan (bij de oprichting van de CCP): “De opkomst van politiek-maatschappelijke stromingen: liberalisme, nationalisme, ____, confessionalisme en feminisme”',a:['socialisme']},
+{c:'K',q:'Vul aan (bij Sun Yat-sen): “De opkomst van politiek-maatschappelijke ____: liberalisme, nationalisme, socialisme”',a:['stromingen','stroming']},
+{c:'K',q:'Vul aan (bij de cultus rond Mao): “De rol van moderne ____- en communicatiemiddelen en vormen van massaorganisatie”',a:['propaganda']},
+{c:'K',q:'Vul aan (bij de Rode Gardisten): “De rol van moderne propaganda- en communicatiemiddelen en vormen van ____”',a:['massaorganisatie','massaorganisaties']},
+{c:'K',q:'Vul aan (bij de Grote Sprong Voorwaarts): “Het in praktijk brengen van de totalitaire ideologieën ____ en fascisme/nationaal-socialisme”',a:['communisme']},
+{c:'K',q:'Vul aan (bij de Culturele Revolutie): “Het in praktijk brengen van de totalitaire ____ communisme en fascisme/nationaal-socialisme”',a:['ideologieën','ideologieen','ideologie']},
+{c:'K',q:'Vul aan (bij de Bokseropstand): “Vormen van ____ tegen het West-Europese imperialisme”',a:['verzet']},
+{c:'K',q:'Vul aan (bij de Taipingopstand): “Vormen van verzet tegen het West-Europese ____”',a:['imperialisme']},
+{c:'K',q:'Vul aan (bij de breuk met de Sovjet-Unie): “De verdeling van de wereld in twee ideologische ____ in de greep van een wapenwedloop”',a:['blokken','blok']},
+{c:'K',q:'Vul aan (bij de Koude Oorlog in Azië): “De verdeling van de wereld in twee ideologische blokken in de greep van een ____”',a:['wapenwedloop','wapenwedlopen']},
+{c:'K',q:'Vul aan (bij de Chinese atoombom): “… en de daaruit voortvloeiende dreiging van een ____”',a:['atoomoorlog','kernoorlog']},
+{c:'K',q:'Vul aan (bij de overdracht van Hongkong): “De ____ die een eind maakte aan de westerse hegemonie in de wereld”',a:['dekolonisatie']},
+{c:'K',q:'Vul aan (bij de overdracht van Macao): “De dekolonisatie die een eind maakte aan de westerse ____ in de wereld”',a:['hegemonie','overheersing']},
+{c:'K',q:'Vul aan (bij de hervormingen van Deng): “De toenemende westerse ____ die vanaf de jaren zestig leidde tot ingrijpende sociaal-culturele veranderingen”',a:['welvaart']}
 ];
+
+function loadQuestions() { try { const q = JSON.parse(localStorage.getItem('ktc_questions')); if (Array.isArray(q) && q.length >= 5 && q.every(x => x && x.q && Array.isArray(x.a) && x.a.length)) return q; } catch (e) {} return DEFAULT_QUESTIONS.map(x => Object.assign({}, x, {a: x.a.slice()})); }
+let QUESTIONS = loadQuestions();

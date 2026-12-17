@@ -1,7 +1,7 @@
 'use strict';
 /* =================== Basis =================== */
 const APP_PREFIX = 'ktchina1842-v1-';
-const VERSION = '1.3';
+const VERSION = '1.4';
 const app = document.getElementById('app');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now = () => performance.now();
@@ -252,7 +252,7 @@ class DuelView {
     else { w.style.left = v.holder === 0 ? '30%' : '70%'; w.classList.remove('flip'); }
     w.style.visibility = v.phase === 'boom' && v.weapon !== 'gun' ? 'hidden' : 'visible';
     $('.cat').textContent = v.q ? v.cat : '';
-    $('.q').textContent = v.phase === 'play' ? v.q : (v.phase === 'boom' ? v.q : '');
+    { const qt = v.phase === 'play' || v.phase === 'boom' ? v.q : ''; const qh = esc(qt).replace(/_{3,}/g, '<span class="blank">?</span>'); if ($('.q').dataset.h !== qh) { $('.q').innerHTML = qh; $('.q').dataset.h = qh; } }
     $('.wrong').textContent = v.lastWrong ? '✗ ' + v.lastWrong : (v.lastOk ? '' : '');
     const can = this.canType(v);
     this.inp.disabled = !can; this.$('.ok').disabled = !can; this.$('.pass').disabled = !can;
@@ -531,12 +531,12 @@ function startScreen() {
     <h1>Kennistoernooi China 1842–2001</h1><p class="sub">Geef de bom door door snel het goede antwoord te typen. Te laat? Dan ontploft hij bij jou!</p></div>
     <div class="grid2">
       <div class="panel"><h2>🎓 Leerling</h2><p>Kies een avatar, vul de toernooicode in en daag je buur uit.</p><button class="btn big" id="bStu">Meedoen</button></div>
-      ${IS_TEACHER ? `<div class="panel"><h2>🖥️ Docent (host)</h2><p>Start het toernooi op de docentlaptop. Deze laptop regelt alle duels en toont de finale op het smartboard.</p><button class="btn big y" id="bHost">Toernooi starten</button><p style="margin-bottom:0"><a href="#" id="bHideT" class="mut" style="font-size:13px">Docentknop op dit apparaat verbergen</a></p></div>` : ''}
+      ${IS_TEACHER ? `<div class="panel"><h2>🖥️ Docent (host)</h2><p>Start het toernooi op de docentlaptop. Deze laptop regelt alle duels en toont de finale op het smartboard.</p><div class="row"><button class="btn big y" id="bHost">Toernooi starten</button><button class="btn b" id="bEdit">✏️ Vragen bewerken</button></div><p style="margin-bottom:0"><a href="#" id="bHideT" class="mut" style="font-size:13px">Docentknop op dit apparaat verbergen</a></p></div>` : ''}
       <div class="panel"><h2>🤝 Oefenen op één laptop</h2><p>Twee spelers achter één laptop, zonder netwerk. Handig om te oefenen of als het netwerk niet meewerkt.</p><button class="btn b" id="bLocal">Lokaal duel</button></div>
       <div class="panel"><h2>📡 Test verbinding</h2><p>Controleer of deze laptop via het netwerk kan spelen.</p><div class="row"><input id="tCode" placeholder="Toernooicode (optioneel)" maxlength="6" style="width:230px;text-transform:uppercase"><button class="btn g" id="bTest">Test verbinding</button></div><div class="tests" id="tOut" style="margin-top:8px"></div></div>
     </div>${footer()}`;
   document.getElementById('bStu').onclick = studentSetup;
-  if (IS_TEACHER) { document.getElementById('bHost').onclick = hostStart; document.getElementById('bHideT').onclick = e => { e.preventDefault(); IS_TEACHER = false; store('teacher', false); startScreen(); }; }
+  if (IS_TEACHER) { document.getElementById('bHost').onclick = hostStart; document.getElementById('bEdit').onclick = showQuestions; document.getElementById('bHideT').onclick = e => { e.preventDefault(); IS_TEACHER = false; store('teacher', false); startScreen(); }; }
   document.getElementById('bLocal').onclick = localSetup;
   document.getElementById('bTest').onclick = () => connectionTest(document.getElementById('tOut'), document.getElementById('tCode').value.trim().toUpperCase());
 }
@@ -924,7 +924,7 @@ function hostStart() {
     app.innerHTML = `<div class="row" style="justify-content:space-between"><div><h1 style="margin:0">Kennistoernooi China 1842–2001</h1><div class="mut">${esc(ROUND_NAMES[H.round])} · <span id="cnt"></span></div><div class="mut" style="font-size:13px" id="netst"></div></div>
       <div style="text-align:right"><div class="mut">Toernooicode</div><div class="code bigcode" style="font-size:52px;line-height:1">${esc(H.code)}</div></div></div>
       <div class="tabs" style="margin-top:8px"><button class="btn ${H.tab === 'over' ? 'y' : 'g'}" id="tOver">Overzicht</button><button class="btn ${H.tab === 'board' ? 'y' : 'g'}" id="tBoard">Smartboard</button>
-      <button class="btn g" id="tTest">Test verbinding</button><button class="btn g" id="tQ">Vragenlijst</button><button class="btn g" id="tSnd">${SND.on ? '🔊' : '🔇'}</button><button class="btn g" id="tFull">⛶ Volledig scherm</button><button class="btn r" id="tEnd">Stoppen</button></div>
+      <button class="btn g" id="tTest">Test verbinding</button><button class="btn g" id="tQ">✏️ Vragen bewerken</button><button class="btn g" id="tSnd">${SND.on ? '🔊' : '🔇'}</button><button class="btn g" id="tFull">⛶ Volledig scherm</button><button class="btn r" id="tEnd">Stoppen</button></div>
       <div id="hb"></div>${footer()}`;
     const q = id => document.getElementById(id);
     q('tOver').onclick = () => { H.tab = 'over'; render(); };
@@ -1032,10 +1032,60 @@ function hostStart() {
   }
 }
 function showQuestions() {
+  let list = QUESTIONS.map(x => Object.assign({}, x, {a: x.a.slice()})); let dirty = false;
   const m = document.createElement('div'); m.className = 'modal';
-  m.innerHTML = `<div class="panel"><div class="row" style="justify-content:space-between"><h2>Vragenlijst (${QUESTIONS.length} vragen)</h2><button class="btn" id="cl">Sluiten</button></div><p class="mut">Alleen voor de docent. Aanpassen kan in het HTML-bestand (blok VRAGENBANK).</p>
-    <table><tr><th>#</th><th>Soort</th><th>Vraag</th><th>Goed (varianten)</th></tr>${QUESTIONS.map((q, i) => `<tr><td>${i + 1}</td><td>${CATS[q.c]}</td><td>${esc(q.q)}</td><td><b>${esc(q.a[0])}</b>${q.a.length > 1 ? '<br><span class="mut">' + esc(q.a.slice(1).join(', ')) + '</span>' : ''}</td></tr>`).join('')}</table></div>`;
-  document.body.appendChild(m); m.querySelector('#cl').onclick = () => m.remove();
+  m.innerHTML = `<div class="panel" style="max-width:1100px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">✏️ Vragen bewerken (<span id="qn"></span>)</h2>
+    <div class="row" style="gap:6px"><button class="btn" id="qSave">💾 Opslaan</button><button class="btn g" id="qClose">Sluiten</button></div></div>
+    <p class="mut" style="margin:6px 0">Eerste antwoord = het antwoord dat getoond wordt; extra varianten scheid je met komma's. Kleine spelfouten worden automatisch goed gerekend, jaartallen moeten exact kloppen. Zet <b>____</b> (vier liggende streepjes) in een vraag voor een opvallend invulgat. Wijzigingen worden op <b>deze laptop</b> bewaard en gelden voor alle duels die deze laptop host.</p>
+    <div class="row" style="gap:6px;margin-bottom:8px"><button class="btn b sm" id="qAdd">＋ Nieuwe vraag</button><input id="qFind" placeholder="Zoeken…" style="font-size:15px;padding:5px 8px;width:200px"><select id="qCat" style="font-size:15px;padding:5px"><option value="">Alle soorten</option>${Object.entries(CATS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+      <span style="flex:1"></span><button class="btn g sm" id="qExp">⬇ Exporteren</button><button class="btn g sm" id="qImp">⬆ Importeren</button><button class="btn r sm" id="qReset">Standaardlijst herstellen</button><input type="file" id="qFile" accept=".json,application/json" class="hidden"></div>
+    <div id="qRows"></div></div>`;
+  document.body.appendChild(m);
+  const $ = s => m.querySelector(s);
+  const ed = 'font-size:15px;padding:5px 7px;border-width:3px;width:100%';
+  function rows() {
+    $('#qn').textContent = list.length + ' vragen';
+    const f = norm($('#qFind').value), c = $('#qCat').value;
+    $('#qRows').innerHTML = list.map((q, i) => {
+      const show = (!c || q.c === c) && (!f || norm(q.q + ' ' + q.a.join(' ')).includes(f));
+      return `<div class="duelrow" data-i="${i}" style="${show ? '' : 'display:none'};align-items:flex-start;gap:6px">
+        <div style="width:34px;padding-top:6px" class="mut">${i + 1}</div>
+        <select data-k="c" style="font-size:14px;padding:4px;border-width:3px">${Object.entries(CATS).map(([k, v]) => `<option value="${k}" ${q.c === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+        <div style="flex:3;min-width:220px"><textarea data-k="q" rows="2" style="${ed};font-family:inherit;resize:vertical;background:#111320;color:#fff;border:3px solid var(--edge)">${esc(q.q)}</textarea></div>
+        <div style="flex:2;min-width:180px"><input data-k="a" value="${esc(q.a.join(', '))}" style="${ed}" placeholder="goed antwoord, variant, variant">
+          <div class="row" style="gap:6px;margin-top:4px"><label style="font-weight:normal;font-size:13px"><input type="checkbox" data-k="m" ${q.m === 'c' ? 'checked' : ''}> ruim nakijken</label><input data-t placeholder="test een antwoord" style="font-size:13px;padding:3px 6px;border-width:3px;width:140px"><span data-r style="font-size:14px"></span></div></div>
+        <button class="btn r sm" data-del title="Verwijderen">🗑</button></div>`;
+    }).join('');
+    $('#qRows').querySelectorAll('.duelrow').forEach(row => {
+      const i = +row.dataset.i, q = list[i];
+      row.querySelectorAll('[data-k]').forEach(el => el.oninput = el.onchange = () => {
+        dirty = true; const k = el.dataset.k;
+        if (k === 'a') q.a = el.value.split(',').map(s => s.trim()).filter(Boolean);
+        else if (k === 'm') { if (el.checked) q.m = 'c'; else delete q.m; }
+        else q[k] = el.value;
+      });
+      const t = row.querySelector('[data-t]'), r = row.querySelector('[data-r]');
+      t.oninput = () => { if (!t.value.trim() || !q.a.length) { r.textContent = ''; return; } const ok = checkAnswer(t.value, q); r.textContent = ok ? '✅ goed' : '❌ fout'; r.className = ok ? 'ok' : 'bad'; };
+      row.querySelector('[data-del]').onclick = () => { if (!confirm('Deze vraag verwijderen?\n\n' + q.q)) return; list.splice(i, 1); dirty = true; rows(); };
+    });
+  }
+  rows();
+  $('#qFind').oninput = rows; $('#qCat').onchange = rows;
+  $('#qAdd').onclick = () => { list.unshift({c: $('#qCat').value || 'G', q: '', a: []}); $('#qFind').value = ''; dirty = true; rows(); const t = $('#qRows textarea'); t && t.focus(); };
+  $('#qSave').onclick = () => {
+    const clean = list.map(q => ({c: q.c, q: String(q.q || '').trim(), a: q.a.map(s => s.trim()).filter(Boolean), ...(q.m === 'c' ? {m: 'c'} : {})}));
+    const bad = clean.findIndex(q => !q.q || !q.a.length);
+    if (bad >= 0) { alert('Vraag ' + (bad + 1) + ' mist een vraagtekst of een goed antwoord.'); return; }
+    if (clean.length < 10) { alert('Gebruik minstens 10 vragen.'); return; }
+    QUESTIONS = clean; list = clean.map(x => Object.assign({}, x, {a: x.a.slice()})); dirty = false;
+    try { localStorage.setItem('ktc_questions', JSON.stringify(clean)); toast('Opgeslagen: ' + clean.length + ' vragen'); } catch (e) { toast('Opslaan in deze browser lukt niet; gebruik Exporteren.'); }
+    rows();
+  };
+  $('#qClose').onclick = () => { if (dirty && !confirm('Er zijn niet-opgeslagen wijzigingen. Toch sluiten?')) return; m.remove(); };
+  $('#qExp').onclick = () => { const b = new Blob([JSON.stringify(list, null, 1)], {type: 'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'vragen-kennistoernooi-china.json'; document.body.appendChild(a); a.click(); a.remove(); };
+  $('#qImp').onclick = () => $('#qFile').click();
+  $('#qFile').onchange = () => { const f = $('#qFile').files[0]; if (!f) return; f.text().then(txt => { try { const q = JSON.parse(txt); if (!Array.isArray(q) || !q.every(x => x && typeof x.q === 'string' && Array.isArray(x.a))) throw 0; list = q.map(x => ({c: CATS[x.c] ? x.c : 'G', q: x.q, a: x.a.map(String), ...(x.m === 'c' ? {m: 'c'} : {})})); dirty = true; rows(); toast(list.length + ' vragen geïmporteerd. Klik Opslaan om ze te gebruiken.', 3500); } catch (e) { alert('Dit bestand is geen geldige vragenlijst.'); } }); };
+  $('#qReset').onclick = () => { if (!confirm('Alle wijzigingen weggooien en de standaardlijst (' + DEFAULT_QUESTIONS.length + ' vragen) terugzetten?')) return; list = DEFAULT_QUESTIONS.map(x => Object.assign({}, x, {a: x.a.slice()})); dirty = true; rows(); toast('Standaardlijst teruggezet. Klik Opslaan.'); };
 }
 
 checkTeacher().then(() => { if (location.hash.includes('host') && IS_TEACHER) hostStart(); else startScreen(); });
