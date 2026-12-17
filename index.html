@@ -256,7 +256,7 @@ const QUESTIONS = [
 'use strict';
 /* =================== Basis =================== */
 const APP_PREFIX = 'ktchina1842-v1-';
-const VERSION = '1.2';
+const VERSION = '1.3';
 const app = document.getElementById('app');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now = () => performance.now();
@@ -765,6 +765,17 @@ async function connectionTest(out, code) {
 /* =================== Schermen: start =================== */
 const FRAMED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
 const FRAME_WARN = `<div class="panel" style="border-color:#c08f14;background:#4a3a10"><h2 style="margin:0 0 6px">⚠️ Je opent het spel in een voorbeeldvenster</h2><p style="margin:0">Voorbeeldvensters (zoals in Teams of Claude) blokkeren de internetverbinding, dus samen spelen werkt hier niet. <b>Download het bestand</b> en open het in <b>Chrome of Edge</b> (dubbelklik op het gedownloade bestand). Lokaal oefenen op één laptop werkt wel.</p></div>`;
+// Docentmodus: alleen zichtbaar via de docentlink (?docent=SLEUTEL). Hier staat alleen de SHA-256-hash van de sleutel.
+const TEACHER_HASH = '0974576ce034cbbca7f3f7f9ffccea45fb62940b0871d909637a5bff4ff60b18';
+let IS_TEACHER = store('teacher') === true;
+async function checkTeacher() {
+  const m = (location.search + '&' + location.hash).match(/docent=([a-z0-9]+)/i); if (!m) return;
+  try {
+    const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(m[1]));
+    const hex = [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+    if (hex === TEACHER_HASH) { IS_TEACHER = true; store('teacher', true); }
+  } catch (e) {}
+}
 function settingsDefaults() { return Object.assign({weapon: 'bomb', secs: 10, lives: 3, finale: 'koth'}, store('settings') || {}); }
 let CUR = null; // huidige modus
 function clearScreen() { document.body.classList.remove('board'); if (CUR && CUR.destroy) CUR.destroy(); CUR = null; app.innerHTML = ''; }
@@ -775,12 +786,12 @@ function startScreen() {
     <h1>Kennistoernooi China 1842–2001</h1><p class="sub">Geef de bom door door snel het goede antwoord te typen. Te laat? Dan ontploft hij bij jou!</p></div>
     <div class="grid2">
       <div class="panel"><h2>🎓 Leerling</h2><p>Kies een avatar, vul de toernooicode in en daag je buur uit.</p><button class="btn big" id="bStu">Meedoen</button></div>
-      <div class="panel"><h2>🖥️ Docent (host)</h2><p>Start het toernooi op de docentlaptop. Deze laptop regelt alle duels en toont de finale op het smartboard.</p><button class="btn big y" id="bHost">Toernooi starten</button></div>
+      ${IS_TEACHER ? `<div class="panel"><h2>🖥️ Docent (host)</h2><p>Start het toernooi op de docentlaptop. Deze laptop regelt alle duels en toont de finale op het smartboard.</p><button class="btn big y" id="bHost">Toernooi starten</button><p style="margin-bottom:0"><a href="#" id="bHideT" class="mut" style="font-size:13px">Docentknop op dit apparaat verbergen</a></p></div>` : ''}
       <div class="panel"><h2>🤝 Oefenen op één laptop</h2><p>Twee spelers achter één laptop, zonder netwerk. Handig om te oefenen of als het netwerk niet meewerkt.</p><button class="btn b" id="bLocal">Lokaal duel</button></div>
       <div class="panel"><h2>📡 Test verbinding</h2><p>Controleer of deze laptop via het netwerk kan spelen.</p><div class="row"><input id="tCode" placeholder="Toernooicode (optioneel)" maxlength="6" style="width:230px;text-transform:uppercase"><button class="btn g" id="bTest">Test verbinding</button></div><div class="tests" id="tOut" style="margin-top:8px"></div></div>
     </div>${footer()}`;
   document.getElementById('bStu').onclick = studentSetup;
-  document.getElementById('bHost').onclick = hostStart;
+  if (IS_TEACHER) { document.getElementById('bHost').onclick = hostStart; document.getElementById('bHideT').onclick = e => { e.preventDefault(); IS_TEACHER = false; store('teacher', false); startScreen(); }; }
   document.getElementById('bLocal').onclick = localSetup;
   document.getElementById('bTest').onclick = () => connectionTest(document.getElementById('tOut'), document.getElementById('tCode').value.trim().toUpperCase());
 }
@@ -1282,5 +1293,5 @@ function showQuestions() {
   document.body.appendChild(m); m.querySelector('#cl').onclick = () => m.remove();
 }
 
-startScreen();
+checkTeacher().then(() => { if (location.hash.includes('host') && IS_TEACHER) hostStart(); else startScreen(); });
 </script></body></html>
